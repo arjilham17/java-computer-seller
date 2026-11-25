@@ -870,10 +870,13 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="p-4 flex flex-col flex-grow gap-3">
+                                <div class="product-card-body p-4 flex flex-col flex-grow gap-3 relative">
                                     <h3
                                         class="font-headline-sm text-headline-sm font-bold uppercase text-slate-charcoal mb-0">
-                                        {{ $product['name'] }} ({{ $product['brand'] }})
+                                        <a href="{{ route('product.show', $product['id']) }}"
+                                            class="product-detail-link text-slate-charcoal hover:underline decoration-2 underline-offset-2 after:content-[''] after:absolute after:inset-0 after:z-0">
+                                            {{ $product['name'] }} ({{ $product['brand'] }})
+                                        </a>
                                     </h3>
                                     <!-- Monospace spec chips -->
                                     <div class="flex flex-wrap gap-1">
@@ -883,7 +886,7 @@
                                         @endforeach
                                     </div>
                                     <!-- Variant Selector -->
-                                    <div class="flex flex-col gap-1 pt-1">
+                                    <div class="flex flex-col gap-1 pt-1 relative z-10">
                                         <label for="variant-{{ $product['id'] }}"
                                             class="font-label-code text-label-code font-bold text-slate-charcoal uppercase">PILIH
                                             VARIAN SPESIFIKASI:</label>
@@ -933,7 +936,7 @@
                                             data-role="total-estimate"></div>
                                     </div>
                                     <!-- Quantity & WA CTA -->
-                                    <div class="flex items-center gap-2 pt-1">
+                                    <div class="flex items-center gap-2 pt-1 relative z-10">
                                         @if (!empty($product['is_sold_out']))
                                             <a class="wa-btn flex-1 min-h-[44px] inline-flex items-center justify-center p-2.5 bg-surface-container-high hover:bg-surface-container-highest text-slate-charcoal font-headline-sm text-body-sm font-bold uppercase border-[2px] border-canvas-border shadow-[3px_3px_0px_#111111] transition-all text-center"
                                                 data-role="wa-link"

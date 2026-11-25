@@ -5,6 +5,9 @@ use App\Http\Middleware\EnsureAdminAuthenticated;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('landing');
+Route::get('/produk/{id}', [CatalogController::class, 'showProduct'])
+    ->where('id', '[a-z0-9\-]+')
+    ->name('product.show');
 Route::get('/admin/login', [CatalogController::class, 'loginForm'])->name('admin.login');
 Route::post('/admin/login', [CatalogController::class, 'login'])
     ->middleware('throttle:10,1')

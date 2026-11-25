@@ -101,6 +101,36 @@ class CatalogController extends Controller
         return view('landing', ['catalog' => $catalog]);
     }
 
+    public function showProduct(string $id)
+    {
+        $catalog = $this->loadCatalog();
+        $products = $catalog['products'] ?? [];
+        $product = collect($products)->firstWhere('id', $id);
+
+        if (!$product || empty($product['variants'])) {
+            abort(404);
+        }
+
+        $others = array_values(array_filter(
+            $products,
+            static fn (array $p): bool => ($p['id'] ?? '') !== $id && !empty($p['variants'])
+        ));
+        usort($others, static function (array $a, array $b) use ($product): int {
+            $sameCatA = (int) (($a['category'] ?? '') !== ($product['category'] ?? ''));
+            $sameCatB = (int) (($b['category'] ?? '') !== ($product['category'] ?? ''));
+            if ($sameCatA !== $sameCatB) {
+                return $sameCatA <=> $sameCatB;
+            }
+            return ((int) !empty($a['is_sold_out'])) <=> ((int) !empty($b['is_sold_out']));
+        });
+
+        return view('product-detail', [
+            'catalog' => $catalog,
+            'product' => $product,
+            'relatedProducts' => array_slice($others, 0, 3),
+        ]);
+    }
+
     public function loginForm()
     {
         return view('admin.login', ['catalog' => $this->loadCatalog()]);

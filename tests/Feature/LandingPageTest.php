@@ -748,4 +748,35 @@ class LandingPageTest extends TestCase
             $this->assertStringNotContainsString('video', strtolower((string) $uri));
         }
     }
+
+    public function test_clicking_product_card_links_to_working_product_detail_page(): void
+    {
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('/produk/laptop-lenovo-ideapad', false);
+        $home->assertSee('product-detail-link', false);
+
+        $detail = $this->get('/produk/laptop-lenovo-ideapad');
+        $detail->assertStatus(200);
+        $detail->assertSee('Lenovo IdeaPad Slim 3 14"');
+        $detail->assertSee('Core i3-1215U / 8GB / 256GB SSD');
+        $detail->assertSee('Core i5-1235U / 16GB / 512GB SSD');
+        $detail->assertSee('Pesan Sekarang via WhatsApp');
+        $detail->assertSee('Kembali ke Katalog');
+        $detail->assertSee('Perangkat Lainnya untuk Dibandingkan');
+        $this->assertStringNotContainsString("\u{2014}", $detail->getContent());
+
+        // Non-existent product returns 404
+        $this->get('/produk/produk-tidak-ditemukan-404')->assertStatus(404);
+
+        // Sold-out product detail renders sold-out restock state without quantity input
+        $this->withSession(['admin_authenticated' => true]);
+        $this->post('/admin/products/laptop-lenovo-ideapad/toggle-sold')->assertRedirect('/admin');
+
+        $soldDetail = $this->get('/produk/laptop-lenovo-ideapad');
+        $soldDetail->assertStatus(200);
+        $soldDetail->assertSee('STOK HABIS (SOLD OUT)');
+        $soldDetail->assertSee('Sold Out (Tanya Jadwal Restock via WA)');
+        $soldDetail->assertDontSee('id="detail-qty-input"', false);
+    }
 }
