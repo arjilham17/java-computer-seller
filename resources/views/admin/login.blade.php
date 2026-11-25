@@ -12,6 +12,10 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&amp;family=Space+Grotesk:wght@600;700&amp;family=Work+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
+        :root, body {
+            --bs-secondary-color: #504539;
+            --bs-secondary-rgb: 80, 69, 57;
+        }
         body {
             background-color: #fcf9f3;
             color: #1c1c18;
@@ -20,6 +24,10 @@
         }
         h1, .font-headline { font-family: 'Space Grotesk', sans-serif; text-transform: uppercase; }
         a[href], button, input[type="submit"], select, label[for] { cursor: pointer; }
+        a:focus-visible, button:focus-visible, input:focus-visible {
+            outline: 3px solid #111111;
+            outline-offset: 2px;
+        }
         .brutal-card {
             background-color: #ffffff;
             border: 2.5px solid #111111;
@@ -27,6 +35,7 @@
             border-radius: 0;
         }
         .brutal-input {
+            min-height: 44px;
             background-color: #F3ECE1;
             border: 2px solid #111111;
             border-radius: 0;
@@ -37,6 +46,7 @@
             box-shadow: 3px 3px 0px #111111;
         }
         .brutal-btn {
+            min-height: 44px;
             background-color: #d49b55;
             color: #1A1A1A;
             font-family: 'Space Grotesk', sans-serif;
@@ -53,6 +63,7 @@
             box-shadow: 4px 4px 0px #111111;
         }
         .brutal-toggle-btn {
+            min-height: 44px;
             background-color: #ffffff;
             color: #1A1A1A;
             font-family: 'JetBrains Mono', monospace;
@@ -99,7 +110,7 @@
                 </form>
 
                 <div class="text-center mt-3">
-                    <a href="/" class="small fw-semibold text-dark text-decoration-none">← Kembali ke Landing Page</a>
+                    <a href="/" class="d-inline-flex align-items-center justify-content-center small fw-semibold text-dark text-decoration-none px-2" style="min-height: 44px;">← Kembali ke Landing Page</a>
                 </div>
             </div>
         </div>

@@ -59,7 +59,7 @@
                                     <span class="badge bg-success border border-dark rounded-0 font-monospace">SELESAI DIPROSES</span>
                                     <span id="vf-result-meta" class="small font-monospace text-secondary"></span>
                                 </div>
-                                <video id="vf-result-video" controls playsinline class="w-100 border border-2 border-dark bg-dark mb-2" style="max-height: 260px;"></video>
+                                <video id="vf-result-video" width="720" height="1280" controls playsinline class="w-100 border border-2 border-dark bg-dark mb-2" style="max-height: 260px; height: auto;"></video>
                                 <div class="d-flex flex-wrap gap-2">
                                     <a id="vf-download-btn" href="#" download="framed-video.mp4" class="btn btn-success btn-sm flex-grow-1 py-2">
                                         Unduh Video Berbingkai

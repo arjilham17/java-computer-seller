@@ -470,11 +470,11 @@ class CatalogController extends Controller
         ];
     }
 
-    private function upsertProduct(array &$catalog, array $product): void
+    private function upsertProduct(array &$catalog, array $product, bool $preserveExistingImages = true): void
     {
         foreach ($catalog['products'] as $idx => $existing) {
             if ($existing['id'] === $product['id']) {
-                if (empty($product['images']) && !empty($existing['images'])) {
+                if ($preserveExistingImages && empty($product['images']) && !empty($existing['images'])) {
                     $product['images'] = $existing['images'];
                     $product['image'] = $existing['image'] ?? ($existing['images'][0] ?? '');
                 }
@@ -489,6 +489,7 @@ class CatalogController extends Controller
     {
         $rules = $this->productRules();
         $rules['original_id'] = 'nullable|string|max:80';
+        $rules['images_modified'] = 'nullable|boolean';
         $data = $request->validate($rules);
         $files = $request->file('photos', []);
 
@@ -496,7 +497,9 @@ class CatalogController extends Controller
         $originalId = $data['original_id'] ?? null;
         $lookupId = !empty($originalId) ? $originalId : $data['id'];
         $existingProduct = collect($catalog['products'])->firstWhere('id', $lookupId);
-        $fallbackImages = $existingProduct ? array_values(array_filter($existingProduct['images'] ?? [$existingProduct['image'] ?? ''])) : [];
+        $imagesModified = $request->boolean('images_modified');
+        $existingImages = $existingProduct ? array_values(array_filter($existingProduct['images'] ?? [$existingProduct['image'] ?? ''])) : [];
+        $fallbackImages = $imagesModified ? [] : $existingImages;
 
         $product = $this->buildProduct(
             $data,
@@ -509,13 +512,22 @@ class CatalogController extends Controller
             return redirect('/admin')->withErrors(['product' => 'Pastikan minimal 1 foto diupload dan format varian (Label | Harga Promo | Harga Coret) valid.']);
         }
 
+        if ($imagesModified && !empty($existingImages)) {
+            $keptImages = $product['images'] ?? [];
+            foreach ($existingImages as $oldImg) {
+                if (!in_array($oldImg, $keptImages, true) && str_starts_with($oldImg, '/uploads/products/')) {
+                    @unlink(public_path(ltrim($oldImg, '/')));
+                }
+            }
+        }
+
         if (!empty($originalId) && $originalId !== $product['id']) {
             $catalog['products'] = array_values(array_filter(
                 $catalog['products'],
                 fn (array $p) => $p['id'] !== $originalId
             ));
         }
-        $this->upsertProduct($catalog, $product);
+        $this->upsertProduct($catalog, $product, !$imagesModified);
         $this->saveCatalog($catalog);
 
         return redirect('/admin')->with('status', 'Produk berhasil disimpan.');

@@ -10,15 +10,16 @@
     };
 
     $heroImage = null;
+    $heroMatchedProductId = null;
     foreach ($products as $candidate) {
-        $imgs = $resolveProductImages($candidate);
-        if (empty($imgs)) {
-            continue;
-        }
         $candName = mb_strtolower((string) ($candidate['name'] ?? ''));
         $candPrefix = implode(' ', array_slice(preg_split('/\s+/', trim($candName)) ?: [], 0, 2));
         if ($heroTitleLower !== '' && $candName !== '' && (str_contains($heroTitleLower, $candName) || str_contains($candName, $heroTitleLower) || ($candPrefix !== '' && str_contains($heroTitleLower, $candPrefix)))) {
-            $heroImage = $imgs[0];
+            $heroMatchedProductId = $candidate['id'] ?? null;
+            $imgs = $resolveProductImages($candidate);
+            if (!empty($imgs)) {
+                $heroImage = $imgs[0];
+            }
             break;
         }
     }
@@ -104,8 +105,6 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
         rel="stylesheet" />
-    <!-- Bootstrap 5.3.3 for Carousel & base utilities -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script id="tailwind-config">
         tailwind.config = {
@@ -296,6 +295,24 @@
             will-change: transform;
             animation: marquee 28s linear infinite;
         }
+
+        .brutal-marquee:hover,
+        .brutal-marquee:focus-within {
+            animation-play-state: paused;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html, body {
+                scroll-behavior: auto;
+            }
+            .brutal-marquee {
+                animation: none !important;
+                transform: none !important;
+            }
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 
@@ -318,7 +335,7 @@
                         class="h-10 w-10 shrink-0 object-contain border-2 border-canvas-border shadow-[2px_2px_0px_#111111] bg-surface-container-lowest p-0.5" />
                 @else
                     <span
-                        class="badge bg-primary text-on-primary font-headline-sm font-bold border-2 border-canvas-border shadow-[2px_2px_0px_#111111] rounded-none px-2.5 py-2 shrink-0">JC</span>
+                        class="inline-flex items-center justify-center leading-none bg-primary text-on-primary font-headline-sm text-body-sm font-bold border-2 border-canvas-border shadow-[2px_2px_0px_#111111] px-2.5 py-2 shrink-0">JC</span>
                 @endif
                 <div class="flex flex-col min-w-0">
                     <a class="font-headline-md text-[18px] sm:text-headline-md tracking-tight font-bold text-slate-charcoal hover:text-primary transition-colors uppercase truncate"
@@ -447,7 +464,7 @@
 
             <div class="max-w-[1320px] mx-auto px-margin-mobile lg:px-margin w-full">
                 <!-- HERO SECTION (PRD 4.2) -->
-                <section class="pt-8 pb-12 lg:pt-14 lg:pb-16" id="promo">
+                <section class="pt-8 pb-12 lg:pt-14 lg:pb-16 scroll-mt-24" id="promo">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg lg:gap-gutter items-center">
                         <!-- Left Column: Value Prop & Messaging -->
                         <div class="lg:col-span-7 flex flex-col gap-5">
@@ -607,13 +624,22 @@
                                         </div>
                                     </div>
                                     <!-- Claim Button -->
-                                    <a id="hero-wa-cta"
-                                        class="w-full min-h-[44px] inline-flex items-center justify-center p-3 bg-whatsapp-green hover:bg-whatsapp-green-dark text-slate-charcoal font-headline-sm text-body-md font-bold uppercase border-[2.5px] border-canvas-border shadow-[4px_4px_0px_#111111] hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#111111] transition-all tracking-wider text-center"
-                                        href="https://wa.me/{{ $catalog['whatsapp_number'] }}?text={{ urlencode($heroWaText) }}"
-                                        rel="noopener noreferrer" target="_blank">
-                                        <span class="material-symbols-outlined mr-2"
-                                            aria-hidden="true">shopping_bag</span>Klaim Promo Flash Deal via WA
-                                    </a>
+                                    <div class="flex flex-col gap-2">
+                                        <a id="hero-wa-cta"
+                                            class="w-full min-h-[44px] inline-flex items-center justify-center p-3 bg-whatsapp-green hover:bg-whatsapp-green-dark text-slate-charcoal font-headline-sm text-body-md font-bold uppercase border-[2.5px] border-canvas-border shadow-[4px_4px_0px_#111111] hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#111111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0px_#111111] transition-all tracking-wider text-center"
+                                            href="https://wa.me/{{ $catalog['whatsapp_number'] }}?text={{ urlencode($heroWaText) }}"
+                                            rel="noopener noreferrer" target="_blank">
+                                            <span class="material-symbols-outlined mr-2"
+                                                aria-hidden="true">shopping_bag</span>Klaim Promo Flash Deal via WA
+                                        </a>
+                                        @if ($heroMatchedProductId)
+                                            <a href="{{ route('product.show', $heroMatchedProductId) }}"
+                                                class="w-full min-h-[44px] inline-flex items-center justify-center px-4 py-2 bg-canvas-cream hover:bg-wood-ochre-light text-slate-charcoal font-headline-sm text-body-sm font-bold uppercase border-[2px] border-canvas-border transition-colors text-center">
+                                                <span class="material-symbols-outlined text-[18px] mr-1.5"
+                                                    aria-hidden="true">visibility</span>Lihat Semua Varian &amp; Detail Unit
+                                            </a>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -655,7 +681,7 @@
                 @endif
 
                 <!-- KATALOG PRODUK & INTERACTIVE SPEC VARIANT SELECTOR (PRD 4.3 & 4.4) -->
-                <section class="py-12 lg:py-16 flex flex-col gap-6" id="katalog">
+                <section class="py-12 lg:py-16 flex flex-col gap-6 scroll-mt-24" id="katalog">
                     <!-- Section Header & Controls -->
                     <div class="flex flex-col gap-4 border-b-[3px] border-canvas-border pb-6">
                         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -745,6 +771,16 @@
                                 $minVariantPrice = min(array_map(static fn($v) => (int) ($v['promo_price'] ?? 0), $product['variants']));
                                 $images = $resolveProductImages($product);
                                 $carouselId = 'carousel-' . $product['id'];
+                                $productUrl = route('product.show', $product['id']);
+                                $variantLabels = implode(' ', array_map(static fn($v) => $v['label'] ?? '', $product['variants']));
+                                $searchHaystack = mb_strtolower(implode(' ', [
+                                    $product['name'] ?? '',
+                                    $product['brand'] ?? '',
+                                    $product['category'] ?? '',
+                                    $product['badge'] ?? '',
+                                    implode(' ', $product['specs'] ?? []),
+                                    $variantLabels,
+                                ]));
                                 $initialText = implode("\n", [
                                     "Halo {$catalog['store_name']}, saya ingin memesan:",
                                     "- Produk: {$product['name']} ({$product['brand']})",
@@ -757,9 +793,10 @@
                                 ]);
                             @endphp
                             <div id="produk-{{ $product['id'] }}"
-                                class="product-card flex flex-col bg-surface-container-lowest border-[2.5px] border-canvas-border shadow-[4px_4px_0px_#111111] scroll-mt-24 transition-shadow {{ !empty($product['is_sold_out']) ? 'opacity-90' : '' }}"
+                                class="product-card flex flex-col bg-surface-container-lowest border-[2.5px] border-canvas-border shadow-[4px_4px_0px_#111111] hover:shadow-[6px_6px_0px_#111111] scroll-mt-24 transition-shadow {{ !empty($product['is_sold_out']) ? 'opacity-90' : '' }}"
                                 data-brand="{{ $product['brand'] }}" data-category="{{ $product['category'] }}"
                                 data-title="{{ $product['name'] }}" data-min-price="{{ $minVariantPrice }}"
+                                data-search="{{ $searchHaystack }}"
                                 data-order="{{ $pIdx }}" data-sold-out="{{ !empty($product['is_sold_out']) ? '1' : '0' }}">
                                 <div class="relative bg-canvas-cream border-b-[2px] border-canvas-border p-3">
                                     @if (!empty($product['badge']))
@@ -777,35 +814,32 @@
                                     @if (count($images) > 1)
                                         <div
                                             class="relative w-full aspect-[4/3] bg-white border border-canvas-border overflow-hidden">
-                                            <div id="{{ $carouselId }}" class="carousel slide w-full h-full"
+                                            <div id="{{ $carouselId }}" class="w-full h-full relative"
                                                 data-carousel-total="{{ count($images) }}">
-                                                <div class="carousel-inner w-full h-full">
-                                                    @foreach ($images as $imgIdx => $imgUrl)
-                                                        <div
-                                                            class="carousel-item w-full h-full {{ $imgIdx === 0 ? 'active' : '' }}">
+                                                @foreach ($images as $imgIdx => $imgUrl)
+                                                    <div
+                                                        class="carousel-item w-full h-full {{ $imgIdx === 0 ? 'active block' : 'hidden' }}">
+                                                        <a href="{{ $productUrl }}" data-base-href="{{ $productUrl }}"
+                                                            class="product-detail-link block w-full h-full" tabindex="-1" aria-hidden="true">
                                                             <img src="{{ $imgUrl }}"
-                                                                class="d-block w-full h-full object-contain p-2 bg-white"
+                                                                class="block w-full h-full object-contain p-2 bg-white"
                                                                 width="640" height="480"
                                                                 alt="{{ $product['name'] }} ({{ $imgIdx + 1 }})" loading="lazy"
                                                                 decoding="async" />
-                                                        </div>
-                                                    @endforeach
-                                                </div>
-                                                <button class="carousel-control-prev" type="button"
-                                                    data-bs-target="#{{ $carouselId }}" data-bs-slide="prev"
+                                                        </a>
+                                                    </div>
+                                                @endforeach
+                                                <button type="button"
+                                                    class="carousel-prev-btn absolute left-2 top-1/2 -translate-y-1/2 z-20 min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-slate-charcoal/90 hover:bg-primary text-surface border border-canvas-border transition-colors"
+                                                    data-carousel-target="{{ $carouselId }}" data-carousel-dir="-1"
                                                     aria-label="Foto sebelumnya untuk {{ $product['name'] }}">
-                                                    <span
-                                                        class="carousel-control-prev-icon bg-slate-charcoal p-2 border border-canvas-border"
-                                                        aria-hidden="true"></span>
-                                                    <span class="visually-hidden">Sebelumnya</span>
+                                                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_left</span>
                                                 </button>
-                                                <button class="carousel-control-next" type="button"
-                                                    data-bs-target="#{{ $carouselId }}" data-bs-slide="next"
+                                                <button type="button"
+                                                    class="carousel-next-btn absolute right-2 top-1/2 -translate-y-1/2 z-20 min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-slate-charcoal/90 hover:bg-primary text-surface border border-canvas-border transition-colors"
+                                                    data-carousel-target="{{ $carouselId }}" data-carousel-dir="1"
                                                     aria-label="Foto berikutnya untuk {{ $product['name'] }}">
-                                                    <span
-                                                        class="carousel-control-next-icon bg-slate-charcoal p-2 border border-canvas-border"
-                                                        aria-hidden="true"></span>
-                                                    <span class="visually-hidden">Berikutnya</span>
+                                                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_right</span>
                                                 </button>
                                             </div>
                                             <span
@@ -824,9 +858,12 @@
                                     @elseif (count($images) === 1)
                                         <div
                                             class="relative w-full aspect-[4/3] bg-white border border-canvas-border overflow-hidden">
-                                            <img class="w-full h-full object-contain p-2" alt="{{ $product['name'] }}"
-                                                src="{{ $images[0] }}" width="640" height="480" loading="lazy"
-                                                decoding="async" />
+                                            <a href="{{ $productUrl }}" data-base-href="{{ $productUrl }}"
+                                                class="product-detail-link block w-full h-full" tabindex="-1" aria-hidden="true">
+                                                <img class="w-full h-full object-contain p-2" alt="{{ $product['name'] }}"
+                                                    src="{{ $images[0] }}" width="640" height="480" loading="lazy"
+                                                    decoding="async" />
+                                            </a>
                                             <button type="button"
                                                 class="lightbox-trigger absolute bottom-2 right-2 z-20 min-h-[44px] min-w-[44px] px-2.5 py-1 bg-canvas-cream/95 hover:bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border font-label-spec text-label-spec font-bold uppercase inline-flex items-center gap-1"
                                                 data-lightbox-title="{{ $product['name'] }}"
@@ -838,8 +875,9 @@
                                             </button>
                                         </div>
                                     @else
-                                        <div
-                                            class="w-full aspect-[4/3] border border-canvas-border bg-surface-container-low flex flex-col items-center justify-center text-center p-4">
+                                        <a href="{{ $productUrl }}" data-base-href="{{ $productUrl }}"
+                                            tabindex="-1" aria-hidden="true"
+                                            class="product-detail-link w-full aspect-[4/3] border border-canvas-border bg-surface-container-low flex flex-col items-center justify-center text-center p-4">
                                             <span class="material-symbols-outlined text-4xl text-primary mb-1"
                                                 aria-hidden="true">devices</span>
                                             <span
@@ -847,7 +885,7 @@
                                                 • {{ $product['category'] }}</span>
                                             <span
                                                 class="font-label-spec text-label-spec uppercase text-on-surface-variant mt-0.5">[FOTO MENYUSUL]</span>
-                                        </div>
+                                        </a>
                                     @endif
                                     <div
                                         class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-canvas-border font-label-spec text-label-spec font-bold uppercase">
@@ -870,14 +908,20 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="product-card-body p-4 flex flex-col flex-grow gap-3 relative">
-                                    <h3
-                                        class="font-headline-sm text-headline-sm font-bold uppercase text-slate-charcoal mb-0">
-                                        <a href="{{ route('product.show', $product['id']) }}"
-                                            class="product-detail-link text-slate-charcoal hover:underline decoration-2 underline-offset-2 after:content-[''] after:absolute after:inset-0 after:z-0">
-                                            {{ $product['name'] }} ({{ $product['brand'] }})
-                                        </a>
-                                    </h3>
+                                <div class="product-card-body group p-4 flex flex-col flex-grow gap-3 relative">
+                                    <div class="flex flex-col gap-1">
+                                        <h3
+                                            class="font-headline-sm text-headline-sm font-bold uppercase text-slate-charcoal mb-0">
+                                            <a href="{{ $productUrl }}" data-base-href="{{ $productUrl }}"
+                                                class="product-detail-link text-slate-charcoal group-hover:text-primary hover:underline decoration-2 underline-offset-2 after:content-[''] after:absolute after:inset-0 after:z-0">
+                                                {{ $product['name'] }} ({{ $product['brand'] }})
+                                            </a>
+                                        </h3>
+                                        <span class="inline-flex items-center gap-1 self-start font-label-spec text-label-spec font-bold uppercase text-primary pointer-events-none">
+                                            <span>Lihat Detail &amp; Spek</span>
+                                            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+                                        </span>
+                                    </div>
                                     <!-- Monospace spec chips -->
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($product['specs'] as $spec)
@@ -1011,7 +1055,7 @@
 
                 <!-- KEUNGGULAN TOKO (WHY US) -->
                 @if (!empty($catalog['about_features']) || !empty($catalog['about_title']))
-                    <section class="py-12 border-t-[3px] border-canvas-border" id="tentang-kami">
+                    <section class="py-12 border-t-[3px] border-canvas-border scroll-mt-24" id="tentang-kami">
                         <div class="flex flex-col gap-2 mb-8">
                             <span
                                 class="font-label-spec text-label-spec text-primary font-bold uppercase tracking-wider">MENGAPA
@@ -1126,7 +1170,7 @@
                 </section>
 
                 <!-- LOKASI TOKO, JAM BUKA & FAQ (PRD SECTION 4.1 & SECTION 6) -->
-                <section class="py-12 border-t-[3px] border-canvas-border" id="kontak">
+                <section class="py-12 border-t-[3px] border-canvas-border scroll-mt-24" id="kontak">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
                         <!-- Store Location Details & Map Preview -->
                         <div class="lg:col-span-6 flex flex-col gap-5">
@@ -1331,7 +1375,7 @@
                     </button>
                 </div>
                 <div class="bg-white p-3 flex items-center justify-center min-h-[300px] sm:min-h-[420px]">
-                    <img id="lightbox-img" src="" alt="" class="max-h-[70vh] w-auto max-w-full object-contain" />
+                    <img id="lightbox-img" src="" alt="" width="960" height="720" class="max-h-[70vh] w-auto max-w-full object-contain" />
                 </div>
                 <div id="lightbox-nav" class="hidden px-4 py-3 bg-canvas-cream border-t-[2px] border-canvas-border">
                     <div class="flex items-center justify-between gap-2 w-full">
@@ -1416,15 +1460,15 @@
                     <h3
                         class="font-headline-sm text-headline-sm font-bold uppercase text-slate-charcoal border-b-2 border-canvas-border pb-1 mb-0">
                         Navigasi Cepat</h3>
-                    <nav class="flex flex-col gap-space-xs font-body-sm text-body-sm font-semibold"
+                    <nav class="flex flex-col font-body-sm text-body-sm font-semibold"
                         aria-label="Navigasi footer">
-                        <a class="py-1 text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
+                        <a class="min-h-[44px] inline-flex items-center text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
                             href="#promo">Katalog Promo Spesial</a>
-                        <a class="py-1 text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
+                        <a class="min-h-[44px] inline-flex items-center text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
                             href="#katalog">Laptop &amp; PC Gaming</a>
-                        <a class="py-1 text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
+                        <a class="min-h-[44px] inline-flex items-center text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
                             href="#tentang-kami">Profil {{ $catalog['store_name'] }}</a>
-                        <a class="py-1 text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
+                        <a class="min-h-[44px] inline-flex items-center text-on-surface-variant hover:text-primary hover:underline transition-colors uppercase"
                             href="#kontak">Lokasi &amp; Workshop</a>
                     </nav>
                 </div>
@@ -1450,13 +1494,12 @@
                 <div class="flex items-center gap-3">
                     <span class="font-bold uppercase text-on-surface">INDUSTRIAL BRUTALIST HARDWARE DESK</span>
                     <span>•</span>
-                    <a href="/admin" class="font-bold uppercase text-primary hover:underline py-1">PANEL ADMIN</a>
+                    <a href="/admin" class="min-h-[44px] inline-flex items-center font-bold uppercase text-primary hover:underline">PANEL ADMIN</a>
                 </div>
             </div>
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         (function () {
             const WA_PHONE = @json($catalog['whatsapp_number']);
@@ -1543,6 +1586,18 @@
                 ].join('\n');
 
                 waBtn.setAttribute('href', `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(messageText)}`);
+
+                const vIdx = select.selectedIndex >= 0 ? select.selectedIndex : 0;
+                card.querySelectorAll('.product-detail-link').forEach((link) => {
+                    const baseHref = link.getAttribute('data-base-href') || (link.getAttribute('href') || '').split('?')[0];
+                    if (!baseHref) return;
+                    link.setAttribute('data-base-href', baseHref);
+                    const params = new URLSearchParams();
+                    if (vIdx > 0) params.set('v', String(vIdx));
+                    if (qty > 1) params.set('qty', String(qty));
+                    const qs = params.toString();
+                    link.setAttribute('href', qs ? `${baseHref}?${qs}` : baseHref);
+                });
             }
 
             const productGrid = document.getElementById('product-grid');
@@ -1556,23 +1611,37 @@
                 updateCardPricing(card);
             });
 
-            // Multi-photo carousel counter sync
-            document.querySelectorAll('[data-carousel-total]').forEach((carouselEl) => {
-                const total = carouselEl.getAttribute('data-carousel-total') || '1';
-                const counter = carouselEl.parentElement?.querySelector('.carousel-counter');
-                carouselEl.addEventListener('slid.bs.carousel', (ev) => {
-                    if (counter && typeof ev.to === 'number') {
-                        counter.textContent = `${ev.to + 1}/${total}`;
+            // Native multi-photo carousel controls & counter sync
+            document.querySelectorAll('[data-carousel-target]').forEach((btn) => {
+                btn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    const targetId = btn.getAttribute('data-carousel-target');
+                    const dir = parseInt(btn.getAttribute('data-carousel-dir') || '1', 10);
+                    const carouselEl = targetId ? document.getElementById(targetId) : null;
+                    if (!carouselEl) return;
+                    const items = Array.from(carouselEl.querySelectorAll('.carousel-item'));
+                    if (items.length <= 1) return;
+                    const curIdx = Math.max(0, items.findIndex((el) => el.classList.contains('active')));
+                    const nextIdx = (curIdx + dir + items.length) % items.length;
+                    items.forEach((el, idx) => {
+                        const isActive = idx === nextIdx;
+                        el.classList.toggle('active', isActive);
+                        el.classList.toggle('block', isActive);
+                        el.classList.toggle('hidden', !isActive);
+                    });
+                    const counter = carouselEl.parentElement?.querySelector('.carousel-counter');
+                    if (counter) {
+                        counter.textContent = `${nextIdx + 1}/${items.length}`;
                     }
                 });
             });
 
-            // Copy product anchor link button
+            // Copy product detail page link button
             document.querySelectorAll('.copy-link-btn').forEach((btn) => {
                 btn.addEventListener('click', async () => {
                     const productId = btn.getAttribute('data-product-id');
                     if (!productId) return;
-                    const targetUrl = `${window.location.origin}/#produk-${productId}`;
+                    const targetUrl = `${window.location.origin}/produk/${productId}`;
                     try {
                         if (navigator.clipboard && navigator.clipboard.writeText) {
                             await navigator.clipboard.writeText(targetUrl);
@@ -1629,7 +1698,8 @@
                     const isSoldOut = card.getAttribute('data-sold-out') === '1';
                     const matchCat = activeCat === 'Semua' || cardCat === activeCat;
                     const matchReady = !readyOnly || !isSoldOut;
-                    const matchQuery = !query || card.textContent.toLowerCase().includes(query);
+                    const searchHay = (card.getAttribute('data-search') || card.textContent || '').toLowerCase();
+                    const matchQuery = !query || searchHay.includes(query);
                     const isVisible = matchCat && matchReady && matchQuery;
                     card.style.display = isVisible ? 'flex' : 'none';
                     if (isVisible) visibleCount++;

@@ -35,7 +35,7 @@ class LandingPageTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Java Computer Seller');
-        $response->assertSee('bootstrap@5.3.3/dist/css/bootstrap.min.css', false);
+        $response->assertDontSee('bootstrap@5.3.3/dist/css/bootstrap.min.css', false);
         $response->assertSee('rel="icon"', false);
         $response->assertSee('/favicon.svg');
         $response->assertSee('https://maps.app.goo.gl/qmSLZJgEqVFwbqXh8');
@@ -766,11 +766,73 @@ class LandingPageTest extends TestCase
         $detail->assertSee('Perangkat Lainnya untuk Dibandingkan');
         $this->assertStringNotContainsString("\u{2014}", $detail->getContent());
 
-        // Non-existent product returns 404
-        $this->get('/produk/produk-tidak-ditemukan-404')->assertStatus(404);
+        // Non-existent product returns custom branded 404 recovery page
+        $notFound = $this->get('/produk/produk-tidak-ditemukan-404');
+        $notFound->assertStatus(404);
+        $notFound->assertSee('Halaman atau Produk Tidak Ditemukan');
+        $notFound->assertSee('Lihat Katalog Ready Stock');
+        $notFound->assertSee('Tanya Stok ke Admin WhatsApp');
+        $this->assertStringNotContainsString("\u{2014}", $notFound->getContent());
+
+        // Variant & quantity query params (?v=2&qty=3) pre-select option & sticky mobile bar on detail page
+        $detailWithParams = $this->get('/produk/laptop-lenovo-ideapad?v=2&qty=3');
+        $detailWithParams->assertStatus(200);
+        $detailWithParams->assertSee('id="mobile-sticky-order-bar"', false);
+        $detailWithParams->assertSee('id="detail-mobile-menu-btn"', false);
+        $detailWithParams->assertSee('Varian: Core i5-1235U / 16GB / 512GB SSD');
+        $detailWithParams->assertSee('Total Estimasi (3 unit): Rp 23.997.000');
+
+        // Landing copy-link & Admin Story caption point to /produk/{id}, plus Admin Variant Builder & individual photo deletion
+        $home->assertSee('Lihat Detail &amp; Spek', false);
+        $home->assertSee('${window.location.origin}/produk/${productId}', false);
 
         // Sold-out product detail renders sold-out restock state without quantity input
         $this->withSession(['admin_authenticated' => true]);
+        $adminPage = $this->get('/admin');
+        $adminPage->assertStatus(200);
+        $adminPage->assertSee('id="variant-builder"', false);
+        $adminPage->assertSee('id="btn-add-variant-row"', false);
+        $adminPage->assertSee('${BASE_ORIGIN}/produk/${currentStoryProduct.id}', false);
+        $adminPage->assertSee('/produk/laptop-lenovo-ideapad', false);
+        $this->assertStringNotContainsString("\u{2014}", $adminPage->getContent());
+
+        // Individual existing photo removal via images_modified=1 deletes removed local photo
+        $testPhotoDir = public_path('uploads/products');
+        @mkdir($testPhotoDir, 0775, true);
+        $p1 = 'test-rm-1-' . uniqid() . '.jpg';
+        $p2 = 'test-rm-2-' . uniqid() . '.jpg';
+        file_put_contents($testPhotoDir . '/' . $p1, 'img1');
+        file_put_contents($testPhotoDir . '/' . $p2, 'img2');
+
+        $this->post('/admin/products', [
+            'id' => 'test-photo-rm',
+            'name' => 'Produk Hapus Foto Satuan',
+            'brand' => 'Lenovo',
+            'category' => 'Laptop',
+            'badge' => 'Promo',
+            'image' => '/uploads/products/' . $p1 . '; /uploads/products/' . $p2,
+            'specs_text' => 'Spec 1',
+            'variants_text' => 'Varian 1 | 5000000 | 5500000',
+        ])->assertRedirect('/admin');
+
+        $this->post('/admin/products', [
+            'original_id' => 'test-photo-rm',
+            'id' => 'test-photo-rm',
+            'name' => 'Produk Hapus Foto Satuan',
+            'brand' => 'Lenovo',
+            'category' => 'Laptop',
+            'badge' => 'Promo',
+            'image' => '/uploads/products/' . $p2,
+            'images_modified' => '1',
+            'specs_text' => 'Spec 1',
+            'variants_text' => 'Varian 1 | 5000000 | 5500000',
+        ])->assertRedirect('/admin');
+
+        $this->assertFileDoesNotExist($testPhotoDir . '/' . $p1);
+        $this->assertFileExists($testPhotoDir . '/' . $p2);
+        $this->delete('/admin/products/test-photo-rm')->assertRedirect('/admin');
+        $this->assertFileDoesNotExist($testPhotoDir . '/' . $p2);
+
         $this->post('/admin/products/laptop-lenovo-ideapad/toggle-sold')->assertRedirect('/admin');
 
         $soldDetail = $this->get('/produk/laptop-lenovo-ideapad');

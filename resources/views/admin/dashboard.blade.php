@@ -13,17 +13,31 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
+        :root, body {
+            --bs-secondary-color: #504539;
+            --bs-secondary-rgb: 80, 69, 57;
+        }
         body {
             background-color: #fcf9f3;
             color: #1c1c18;
             font-family: 'Work Sans', sans-serif;
         }
+        .text-muted, .form-text {
+            color: #504539 !important;
+        }
         h1, h2, h3, .font-headline {
             font-family: 'Space Grotesk', sans-serif;
             text-transform: uppercase;
         }
-        a[href], button, input[type="submit"], input[type="reset"], input[type="checkbox"], select, label[for] {
+        a[href], button:not(:disabled), input[type="submit"]:not(:disabled), input[type="reset"]:not(:disabled), input[type="checkbox"]:not(:disabled), select:not(:disabled), summary, label[for] {
             cursor: pointer;
+        }
+        button:disabled, input:disabled, select:disabled {
+            cursor: not-allowed;
+        }
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+            outline: 3px solid #111111;
+            outline-offset: 2px;
         }
         .brutal-nav {
             background-color: #F3ECE1;
@@ -68,15 +82,72 @@
         }
         .btn-success:hover {
             background-color: #16A34A;
-            color: #ffffff;
+            color: #1A1A1A;
         }
         .btn-warning {
             background-color: #E5AC67;
             color: #1A1A1A;
         }
         .btn-warning:hover {
-            background-color: #B87834;
+            background-color: #d49b55;
+            color: #1A1A1A;
+        }
+        .form-hint-xs {
+            font-size: 0.74rem;
+            line-height: 1.35;
+        }
+        .thumb-cap {
+            font-size: 0.65rem;
+            line-height: 1.2;
+            word-break: break-all;
+        }
+        .photo-thumb-card {
+            position: relative;
+            width: 76px;
+        }
+        .photo-remove-btn {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            line-height: 1;
+            font-size: 14px;
+            font-weight: 700;
+            background: #DC2626;
             color: #ffffff;
+            border: 1.5px solid #111111;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .photo-remove-btn:hover {
+            background: #991B1B;
+            color: #ffffff;
+        }
+        .variant-builder-box {
+            background-color: #fcf9f3;
+            border: 2px solid #111111;
+            padding: 0.65rem;
+        }
+        .variant-builder-row {
+            background-color: #ffffff;
+            border: 1.5px solid #111111;
+            padding: 0.5rem;
+        }
+        @media (max-width: 767.98px) {
+            .btn, .btn-sm, .form-control, .form-select, .pw-toggle-btn, .brutal-tabs .nav-link, .photo-remove-btn {
+                min-height: 44px;
+            }
+            .photo-remove-btn {
+                width: 32px;
+                height: 32px;
+                min-height: 32px;
+            }
+            .admin-action-group {
+                gap: 0.375rem !important;
+            }
         }
         .brutal-tabs .nav-link {
             font-family: 'Space Grotesk', sans-serif;
@@ -325,7 +396,7 @@
                                     @if (!empty($catalog['logo']))
                                         <img src="{{ $catalog['logo'] }}" alt="Logo saat ini" width="40" height="40" style="height: 40px; width: auto;" class="border border-2 border-dark p-1 bg-white">
                                     @else
-                                        <span class="badge p-2 border border-2 border-dark rounded-0" style="background:#B87834;color:#fff;">JC</span>
+                                        <span class="badge p-2 border border-2 border-dark rounded-0" style="background:#825514;color:#ffffff;">JC</span>
                                     @endif
                                     <input type="file" name="logo" id="f-logo" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
                                 </div>
@@ -532,7 +603,7 @@
                 </form>
             </div>
 
-            <div class="brutal-card p-4 mb-4">
+            <div class="brutal-card p-4 mb-0">
                 <div class="d-inline-block px-2 py-0.5 mb-2 fw-bold font-monospace small border border-dark" style="background:#E5AC67;">KEAMANAN AKUN</div>
                 <h2 class="h5 fw-bold mb-3">Ganti Password Admin</h2>
                 <form method="POST" action="/admin/password">
@@ -590,7 +661,7 @@
                 </form>
             </div>
 
-            <div class="brutal-card p-4 mb-4">
+            <div class="brutal-card p-4 mb-0">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h2 class="h5 fw-bold mb-0" id="product-form-heading">3. Tambah / Edit Produk Satuan</h2>
                     <span class="badge border border-dark rounded-0 font-monospace text-dark" id="product-form-mode-badge" style="background:#F3ECE1;">MODE TAMBAH BARU</span>
@@ -607,6 +678,7 @@
                     @csrf
                     <input type="hidden" name="original_id" id="f-original-id" value="{{ old('original_id') }}">
                     <input type="hidden" name="image" id="f-image" value="{{ old('image') }}">
+                    <input type="hidden" name="images_modified" id="f-images-modified" value="{{ old('images_modified', '0') }}">
                     <div class="row g-2 mb-2">
                         <div class="col-md-8">
                             <label class="form-label small fw-semibold" for="f-name">Nama Produk</label>
@@ -638,7 +710,8 @@
                     <div class="mb-2">
                         <label class="form-label small fw-semibold" for="f-photos">Upload Foto Produk (Bisa pilih lebih dari 1 foto)</label>
                         <input type="file" name="photos[]" id="f-photos" class="form-control form-control-sm" accept="image/*" multiple>
-                        <div class="form-text text-muted text-[11px] mt-1">Foto &gt; 4096 KB (4 MB) otomatis dikompres sebelum upload agar hemat bandwidth dan lancar.</div>
+                        <div class="form-text form-hint-xs mt-1">Foto &gt; 4096 KB (4 MB) otomatis dikompres sebelum upload agar hemat bandwidth dan lancar.</div>
+                        <div id="existing-photo-preview" class="d-flex flex-wrap gap-2 mt-2"></div>
                         <div id="photo-preview" class="d-flex flex-wrap gap-2 mt-2"></div>
                     </div>
                     <div class="mb-2">
@@ -646,8 +719,31 @@
                         <textarea name="specs_text" id="f-specs" rows="2" class="form-control form-control-sm" placeholder="Garansi Resmi 2 Tahun&#10;Layar FHD IPS" required>{{ old('specs_text') }}</textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold" for="f-variants">Daftar Varian (Format per baris: <code>Label Varian | Harga Promo | Harga Coret</code>)</label>
-                        <textarea name="variants_text" id="f-variants" rows="3" class="form-control form-control-sm font-monospace" placeholder="RAM 8GB / SSD 256GB | 5899000 | 6499000&#10;RAM 16GB / SSD 512GB | 6899000 | 7499000" required>{{ old('variants_text') }}</textarea>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <label class="form-label small fw-semibold mb-0" for="f-variants">Daftar Varian &amp; Harga</label>
+                            <button type="button" id="btn-toggle-raw-variants" class="btn btn-light btn-sm py-0 px-2" style="font-size: 0.7rem;" aria-expanded="false" aria-controls="raw-variants-wrap">
+                                Mode Teks Manual
+                            </button>
+                        </div>
+                        <div id="variant-builder" class="variant-builder-box">
+                            <div class="row g-1 mb-1 d-none d-md-flex small fw-bold font-monospace text-secondary" style="font-size: 0.7rem;">
+                                <div class="col-md-5">SPESIFIKASI VARIAN</div>
+                                <div class="col-md-3">HARGA PROMO (RP)</div>
+                                <div class="col-md-3">HARGA CORET (OPSIONAL)</div>
+                                <div class="col-md-1 text-end">HAPUS</div>
+                            </div>
+                            <div id="variant-rows-container" class="d-flex flex-column gap-2"></div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                                <button type="button" id="btn-add-variant-row" class="btn btn-warning btn-sm py-1 px-2" style="font-size: 0.74rem;">
+                                    + Tambah Baris Varian
+                                </button>
+                                <span class="form-hint-xs text-secondary">Otomatis diformat ke Rupiah agar terhindar salah ketik nol.</span>
+                            </div>
+                        </div>
+                        <div id="raw-variants-wrap" class="mt-2 d-none">
+                            <div class="form-hint-xs text-secondary mb-1">Format per baris: <code>Label Varian | Harga Promo | Harga Coret</code></div>
+                            <textarea name="variants_text" id="f-variants" rows="3" class="form-control form-control-sm font-monospace" placeholder="RAM 8GB / SSD 256GB | 5899000 | 6499000&#10;RAM 16GB / SSD 512GB | 6899000 | 7499000">{{ old('variants_text') }}</textarea>
+                        </div>
                     </div>
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" name="is_sold_out" value="1" id="f-sold-out" {{ old('is_sold_out') ? 'checked' : '' }}>
@@ -659,7 +755,11 @@
                     </div>
                 </form>
             </div>
+        </div>
+    </div>
 
+    <div class="row g-4 mt-1">
+        <div class="col-12">
             <div class="brutal-card p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h2 class="h5 fw-bold mb-0">4. Daftar Produk Aktif (<span id="admin-product-count">{{ count($catalog['products']) }}</span>)</h2>
@@ -667,11 +767,11 @@
 
                 <!-- Filter & Search Bar Tabel Admin -->
                 <div class="row g-2 mb-3">
-                    <div class="col-sm-6">
+                    <div class="col-md-6">
                         <label for="admin-table-search" class="visually-hidden">Cari produk di tabel</label>
                         <input type="search" id="admin-table-search" class="form-control form-control-sm" placeholder="Cari nama, merek, atau ID produk...">
                     </div>
-                    <div class="col-6 col-sm-3">
+                    <div class="col-6 col-md-3">
                         <label for="admin-table-cat" class="visually-hidden">Filter kategori produk</label>
                         <select id="admin-table-cat" class="form-select form-select-sm">
                             <option value="">Semua Kategori</option>
@@ -680,7 +780,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-6 col-sm-3">
+                    <div class="col-6 col-md-3">
                         <label for="admin-table-status" class="visually-hidden">Filter status stok</label>
                         <select id="admin-table-status" class="form-select form-select-sm">
                             <option value="">Semua Status</option>
@@ -747,7 +847,11 @@
                                         <small class="text-secondary">{{ count($p['variants']) }} varian</small>
                                     </td>
                                     <td class="text-end">
-                                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                        <div class="d-inline-flex flex-wrap justify-content-end gap-1 admin-action-group">
+                                            <a href="{{ route('product.show', $p['id']) }}" target="_blank" rel="noopener noreferrer"
+                                               class="btn btn-light btn-sm" title="Buka halaman detail produk di tab baru">
+                                                Lihat
+                                            </a>
                                             <button type="button" class="btn btn-warning btn-sm story-btn"
                                                     data-id="{{ $p['id'] }}"
                                                     data-name="{{ $p['name'] }}"
@@ -779,7 +883,7 @@
                                                     data-sold-out="{{ $isSold ? '1' : '0' }}">
                                                 {{ $hasPhoto ? 'Edit' : 'Edit / +Foto' }}
                                             </button>
-                                            <form method="POST" action="/admin/products/{{ $p['id'] }}" class="m-0 d-inline" onsubmit="return confirm('Hapus produk ini?')">
+                                            <form method="POST" action="/admin/products/{{ $p['id'] }}" class="m-0 d-inline delete-product-form" data-product-name="{{ $p['name'] }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
@@ -1005,10 +1109,13 @@ photoInput?.addEventListener('change', async (e) => {
 
             const img = document.createElement('img');
             img.src = URL.createObjectURL(file);
+            img.alt = file.name;
+            img.width = 60;
+            img.height = 60;
             img.style.cssText = 'width:60px;height:60px;object-fit:cover;display:block;margin:0 auto;';
 
             const cap = document.createElement('div');
-            cap.className = 'font-monospace text-[10px] text-muted mt-1';
+            cap.className = 'font-monospace thumb-cap text-muted mt-1';
             const curMb = (file.size / (1024 * 1024)).toFixed(1) + 'M';
             cap.textContent = wasCompressed ? `${origMb}M->${curMb}` : curMb;
             if (wasCompressed) cap.className += ' text-success fw-bold';
@@ -1052,22 +1159,38 @@ document.querySelectorAll('#settings-form input, #settings-form textarea').forEa
     });
 });
 
-// Auto-Slug Produk & Manajemen Mode Edit / Tambah Baru
+// Auto-Slug Produk, Visual Variant Builder & Manajemen Mode Edit / Tambah Baru
 const fOriginalId = document.getElementById('f-original-id');
+const fImage = document.getElementById('f-image');
+const fImagesModified = document.getElementById('f-images-modified');
 const fId = document.getElementById('f-id');
 const fName = document.getElementById('f-name');
 const fCategory = document.getElementById('f-category');
+const fVariants = document.getElementById('f-variants');
 const editModeBanner = document.getElementById('edit-mode-banner');
 const editModeProductName = document.getElementById('edit-mode-product-name');
 const productFormModeBadge = document.getElementById('product-form-mode-badge');
+const existingPhotoPreview = document.getElementById('existing-photo-preview');
 const photoPreview = document.getElementById('photo-preview');
-let isSlugManuallyEdited = false;
+const variantRowsContainer = document.getElementById('variant-rows-container');
+const rawVariantsWrap = document.getElementById('raw-variants-wrap');
+const btnToggleRawVariants = document.getElementById('btn-toggle-raw-variants');
+let isSlugManuallyEdited = Boolean(fId?.value);
 
 function toSlug(str) {
     return String(str || '')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
+        .substring(0, 80);
+}
+
+function sanitizeSlugTyping(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-{2,}/g, '-')
+        .replace(/^-+/g, '')
         .substring(0, 80);
 }
 
@@ -1086,34 +1209,208 @@ fName?.addEventListener('input', updateAutoSlug);
 fCategory?.addEventListener('change', updateAutoSlug);
 fId?.addEventListener('input', () => {
     isSlugManuallyEdited = fId.value.trim() !== '';
+    fId.value = sanitizeSlugTyping(fId.value);
+});
+fId?.addEventListener('blur', () => {
     fId.value = toSlug(fId.value);
 });
 
+function formatRpAdmin(num) {
+    const n = Math.round(Number(num) || 0);
+    return n > 0 ? 'Rp ' + n.toLocaleString('id-ID') : '';
+}
+
+function syncBuilderToTextarea() {
+    if (!variantRowsContainer || !fVariants) return;
+    const lines = [];
+    variantRowsContainer.querySelectorAll('.variant-builder-row').forEach((row) => {
+        const label = (row.querySelector('.vb-label')?.value || '').replace(/\|/g, '/').trim();
+        const promoRaw = (row.querySelector('.vb-promo')?.value || '').replace(/[^0-9]/g, '');
+        const origRaw = (row.querySelector('.vb-orig')?.value || '').replace(/[^0-9]/g, '');
+        const promo = parseInt(promoRaw, 10) || 0;
+        const orig = Math.max(promo, parseInt(origRaw, 10) || promo);
+        const previewEl = row.querySelector('.vb-preview');
+
+        if (previewEl) {
+            if (promo > 0) {
+                const save = Math.max(0, orig - promo);
+                previewEl.textContent = save > 0
+                    ? `Pratinjau: ${formatRpAdmin(promo)} (Coret ${formatRpAdmin(orig)}, Hemat ${formatRpAdmin(save)})`
+                    : `Pratinjau: ${formatRpAdmin(promo)} (Tanpa harga coret)`;
+            } else {
+                previewEl.textContent = 'Isi spesifikasi dan harga promo dalam angka (tanpa titik).';
+            }
+        }
+
+        if (label !== '' && promo > 0) {
+            lines.push(`${label} | ${promo} | ${orig}`);
+        }
+    });
+    fVariants.value = lines.join('\n');
+}
+
+function createVariantBuilderRow(item = { label: '', promo: '', orig: '' }) {
+    const row = document.createElement('div');
+    row.className = 'variant-builder-row';
+    row.innerHTML = `
+        <div class="row g-1 align-items-center">
+            <div class="col-12 col-md-5">
+                <input type="text" class="form-control form-control-sm vb-label" placeholder="Contoh: Core i5 / 16GB / 512GB SSD" aria-label="Nama spesifikasi varian">
+            </div>
+            <div class="col-6 col-md-3">
+                <input type="number" min="1" step="1000" class="form-control form-control-sm vb-promo font-monospace" placeholder="Harga Promo" aria-label="Harga promo Rupiah">
+            </div>
+            <div class="col-4 col-md-3">
+                <input type="number" min="1" step="1000" class="form-control form-control-sm vb-orig font-monospace" placeholder="Harga Coret" aria-label="Harga normal atau coret Rupiah">
+            </div>
+            <div class="col-2 col-md-1 text-end">
+                <button type="button" class="btn btn-danger btn-sm px-2 py-1 vb-remove" aria-label="Hapus baris varian" title="Hapus baris ini">×</button>
+            </div>
+        </div>
+        <div class="vb-preview form-hint-xs font-monospace text-secondary mt-1"></div>
+    `;
+    const labelInput = row.querySelector('.vb-label');
+    const promoInput = row.querySelector('.vb-promo');
+    const origInput = row.querySelector('.vb-orig');
+    if (labelInput) labelInput.value = item.label || '';
+    if (promoInput) promoInput.value = item.promo ? String(item.promo) : '';
+    if (origInput) origInput.value = item.orig && Number(item.orig) > Number(item.promo) ? String(item.orig) : (item.orig ? String(item.orig) : '');
+
+    [labelInput, promoInput, origInput].forEach((inp) => {
+        inp?.addEventListener('input', syncBuilderToTextarea);
+    });
+    row.querySelector('.vb-remove')?.addEventListener('click', () => {
+        const allRows = variantRowsContainer.querySelectorAll('.variant-builder-row');
+        if (allRows.length <= 1) {
+            if (labelInput) labelInput.value = '';
+            if (promoInput) promoInput.value = '';
+            if (origInput) origInput.value = '';
+        } else {
+            row.remove();
+        }
+        syncBuilderToTextarea();
+    });
+    return row;
+}
+
+function parseTextareaToBuilder() {
+    if (!variantRowsContainer || !fVariants) return;
+    const raw = fVariants.value || '';
+    const parsed = [];
+    raw.split(/\r\n|\r|\n|;/).forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const parts = trimmed.split('|').map((s) => s.trim());
+        if (parts.length >= 2 && parts[0]) {
+            const promo = parseInt(parts[1].replace(/[^0-9]/g, ''), 10) || 0;
+            const orig = parts[2] ? (parseInt(parts[2].replace(/[^0-9]/g, ''), 10) || promo) : promo;
+            parsed.push({ label: parts[0], promo: promo || '', orig: orig || '' });
+        }
+    });
+    variantRowsContainer.innerHTML = '';
+    const rowsToRender = parsed.length ? parsed : [{ label: '', promo: '', orig: '' }];
+    rowsToRender.forEach((item) => {
+        variantRowsContainer.appendChild(createVariantBuilderRow(item));
+    });
+    syncBuilderToTextarea();
+}
+
+document.getElementById('btn-add-variant-row')?.addEventListener('click', () => {
+    if (!variantRowsContainer) return;
+    const newRow = createVariantBuilderRow();
+    variantRowsContainer.appendChild(newRow);
+    newRow.querySelector('.vb-label')?.focus();
+    syncBuilderToTextarea();
+});
+
+btnToggleRawVariants?.addEventListener('click', () => {
+    if (!rawVariantsWrap) return;
+    const isHidden = rawVariantsWrap.classList.contains('d-none');
+    rawVariantsWrap.classList.toggle('d-none', !isHidden);
+    btnToggleRawVariants.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    btnToggleRawVariants.textContent = isHidden ? 'Sembunyikan Teks Manual' : 'Mode Teks Manual';
+});
+
+fVariants?.addEventListener('input', () => {
+    if (!variantRowsContainer) return;
+    const raw = fVariants.value || '';
+    const parsed = [];
+    raw.split(/\r\n|\r|\n|;/).forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const parts = trimmed.split('|').map((s) => s.trim());
+        if (parts.length >= 2 && parts[0]) {
+            const promo = parseInt(parts[1].replace(/[^0-9]/g, ''), 10) || 0;
+            const orig = parts[2] ? (parseInt(parts[2].replace(/[^0-9]/g, ''), 10) || promo) : promo;
+            parsed.push({ label: parts[0], promo: promo || '', orig: orig || '' });
+        }
+    });
+    variantRowsContainer.innerHTML = '';
+    (parsed.length ? parsed : [{ label: '', promo: '', orig: '' }]).forEach((it) => {
+        variantRowsContainer.appendChild(createVariantBuilderRow(it));
+    });
+});
+
+document.getElementById('product-form')?.addEventListener('submit', (ev) => {
+    if (rawVariantsWrap?.classList.contains('d-none')) {
+        syncBuilderToTextarea();
+    }
+    if (!fVariants?.value.trim()) {
+        ev.preventDefault();
+        const firstLabel = variantRowsContainer?.querySelector('.vb-label');
+        const firstPromo = variantRowsContainer?.querySelector('.vb-promo');
+        const target = (!firstLabel?.value.trim() ? firstLabel : firstPromo) || fVariants;
+        if (target && typeof target.setCustomValidity === 'function') {
+            target.setCustomValidity('Isi minimal 1 spesifikasi varian beserta harga promonya.');
+            target.reportValidity();
+            target.addEventListener('input', () => target.setCustomValidity(''), { once: true });
+        }
+        target?.focus();
+    }
+});
+
 function renderExistingPhotoThumbnails(rawImageStr) {
-    if (!photoPreview) return;
-    photoPreview.innerHTML = '';
+    if (!existingPhotoPreview) return;
+    existingPhotoPreview.innerHTML = '';
     const urls = String(rawImageStr || '').split(';').map(s => s.trim()).filter(Boolean);
     if (!urls.length) {
-        photoPreview.innerHTML = '<span class="badge text-dark border border-dark rounded-0 py-1 px-2" style="background:#FDE047;">Produk ini belum memiliki foto. Silakan pilih file foto di atas lalu klik Perbarui Produk.</span>';
+        if (fOriginalId?.value) {
+            existingPhotoPreview.innerHTML = '<span class="badge text-dark border border-dark rounded-0 py-1 px-2" style="background:#FDE047;">Belum ada foto tersimpan. Pilih file foto di atas lalu klik Perbarui Produk.</span>';
+        }
         return;
     }
     urls.forEach((url, idx) => {
         const wrap = document.createElement('div');
-        wrap.className = 'border border-dark p-1 bg-white text-center';
-        wrap.style.width = '70px';
+        wrap.className = 'border border-dark p-1 bg-white text-center photo-thumb-card';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'photo-remove-btn';
+        removeBtn.textContent = '×';
+        removeBtn.title = `Hapus foto #${idx + 1}`;
+        removeBtn.setAttribute('aria-label', `Hapus foto tersimpan ke-${idx + 1}`);
+        removeBtn.addEventListener('click', () => {
+            const nextUrls = urls.filter((_, i) => i !== idx);
+            if (fImage) fImage.value = nextUrls.join('; ');
+            if (fImagesModified) fImagesModified.value = '1';
+            renderExistingPhotoThumbnails(nextUrls.join('; '));
+        });
 
         const img = document.createElement('img');
         img.src = url;
         img.alt = `Foto ${idx + 1}`;
+        img.width = 60;
+        img.height = 60;
         img.style.cssText = 'width:60px;height:60px;object-fit:cover;display:block;margin:0 auto;';
 
         const cap = document.createElement('div');
-        cap.className = 'font-monospace text-[10px] text-secondary mt-1';
+        cap.className = 'font-monospace thumb-cap text-secondary mt-1';
         cap.textContent = `Foto #${idx + 1}`;
 
+        wrap.appendChild(removeBtn);
         wrap.appendChild(img);
         wrap.appendChild(cap);
-        photoPreview.appendChild(wrap);
+        existingPhotoPreview.appendChild(wrap);
     });
 }
 
@@ -1125,12 +1422,16 @@ function resetProductForm() {
     if (fName) fName.value = '';
     document.getElementById('f-brand').value = '';
     document.getElementById('f-badge').value = '';
-    document.getElementById('f-image').value = '';
+    if (fImage) fImage.value = '';
+    if (fImagesModified) fImagesModified.value = '0';
+    if (photoInput) photoInput.value = '';
     document.getElementById('f-specs').value = '';
-    document.getElementById('f-variants').value = '';
+    if (fVariants) fVariants.value = '';
     document.getElementById('f-sold-out').checked = false;
     isSlugManuallyEdited = false;
+    if (existingPhotoPreview) existingPhotoPreview.innerHTML = '';
     if (photoPreview) photoPreview.innerHTML = '';
+    parseTextareaToBuilder();
     editModeBanner?.classList.add('d-none');
     if (productFormModeBadge) {
         productFormModeBadge.textContent = 'MODE TAMBAH BARU';
@@ -1147,6 +1448,10 @@ document.getElementById('btn-cancel-edit')?.addEventListener('click', resetProdu
 document.querySelectorAll('.edit-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
         isSlugManuallyEdited = true;
+        if (photoInput) photoInput.value = '';
+        if (photoPreview) photoPreview.innerHTML = '';
+        if (fImagesModified) fImagesModified.value = '0';
+
         document.getElementById('f-original-id').value = btn.dataset.id;
         document.getElementById('f-id').value = btn.dataset.id;
         document.getElementById('f-name').value = btn.dataset.name;
@@ -1167,10 +1472,35 @@ document.querySelectorAll('.edit-btn').forEach((btn) => {
         if (saveBtn) {
             saveBtn.textContent = 'Perbarui Produk';
         }
+        parseTextareaToBuilder();
         renderExistingPhotoThumbnails(btn.dataset.image);
         document.getElementById('product-form').scrollIntoView({ behavior: 'smooth' });
     });
 });
+
+document.querySelectorAll('.delete-product-form').forEach((form) => {
+    form.addEventListener('submit', (ev) => {
+        const pName = form.getAttribute('data-product-name') || 'produk ini';
+        if (!window.confirm(`Hapus produk "${pName}" secara permanen?`)) {
+            ev.preventDefault();
+        }
+    });
+});
+
+// Restore Edit Mode & Variant Builder on initial load (including after validation errors)
+parseTextareaToBuilder();
+if (fOriginalId?.value) {
+    if (editModeProductName) editModeProductName.textContent = `${fName?.value || fOriginalId.value} (${fOriginalId.value})`;
+    editModeBanner?.classList.remove('d-none');
+    if (productFormModeBadge) {
+        productFormModeBadge.textContent = 'MODE EDIT PRODUK';
+        productFormModeBadge.style.background = '#E5AC67';
+    }
+    if (saveBtn) {
+        saveBtn.textContent = 'Perbarui Produk';
+    }
+    renderExistingPhotoThumbnails(fImage?.value || '');
+}
 
 // Pencarian & Filter Instan Tabel Produk Admin
 const adminTableSearch = document.getElementById('admin-table-search');
@@ -1521,7 +1851,7 @@ function updateStoryCaption() {
     const vIdx = parseInt(storyVariantSelect.value, 10) || 0;
     const v = currentStoryProduct.variants[vIdx] || currentStoryProduct.variants[0];
     const saveAmt = Math.max(0, v.original_price - v.promo_price);
-    const productUrl = `${BASE_ORIGIN}/#produk-${currentStoryProduct.id}`;
+    const productUrl = `${BASE_ORIGIN}/produk/${currentStoryProduct.id}`;
     const priceLine = saveAmt > 0
         ? `Harga Promo: ${formatRupiahStory(v.promo_price)} (Harga normal ${formatRupiahStory(v.original_price)}, auto hemat ${formatRupiahStory(saveAmt)}!)`
         : `Harga Spesial: ${formatRupiahStory(v.promo_price)}`;
@@ -2017,7 +2347,7 @@ btnShareStory?.addEventListener('click', () => {
                 await navigator.share({
                     title: `Promo ${currentStoryProduct.name} - ${STORE_NAME}`,
                     text: storyCaptionText.value,
-                    url: `${BASE_ORIGIN}/#produk-${currentStoryProduct.id}`,
+                    url: `${BASE_ORIGIN}/produk/${currentStoryProduct.id}`,
                 });
             }
         } catch (err) {

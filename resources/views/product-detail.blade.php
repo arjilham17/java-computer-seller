@@ -1,8 +1,13 @@
 @php
     $images = array_values(array_filter($product['images'] ?? [$product['image'] ?? '']));
-    $firstVariant = $product['variants'][0];
-    $initialSave = max(0, (int) ($firstVariant['original_price'] ?? 0) - (int) ($firstVariant['promo_price'] ?? 0));
     $isSoldOut = !empty($product['is_sold_out']);
+    $variantCount = count($product['variants']);
+    $selectedVIdx = max(0, min($variantCount - 1, (int) request()->query('v', 0)));
+    $selectedQty = $isSoldOut ? 1 : max(1, min(50, (int) request()->query('qty', 1)));
+    $selectedVariant = $product['variants'][$selectedVIdx] ?? $product['variants'][0];
+    $firstVariant = $product['variants'][0];
+    $initialSave = max(0, (int) ($selectedVariant['original_price'] ?? 0) - (int) ($selectedVariant['promo_price'] ?? 0));
+    $initialTotal = (int) ($selectedVariant['promo_price'] ?? 0) * $selectedQty;
     $specs = array_values(array_filter($product['specs'] ?? []));
     $hasSocialLinks = !empty($catalog['instagram_url']) || !empty($catalog['tiktok_url']) || !empty($catalog['facebook_url']);
     $mapLink = $catalog['map_link'] ?? 'https://maps.app.goo.gl/qmSLZJgEqVFwbqXh8';
@@ -16,7 +21,7 @@
         ? implode("\n", [
             "Halo {$catalog['store_name']}, saya ingin menanyakan ketersediaan / restock produk ini:",
             "- Produk: {$product['name']} ({$product['brand']})",
-            "- Varian/Spesifikasi: {$firstVariant['label']}",
+            "- Varian/Spesifikasi: {$selectedVariant['label']}",
             "- Tautan Produk: {$currentUrl}",
             "",
             "Kapan perkiraan unit ini ready kembali?",
@@ -24,10 +29,10 @@
         : implode("\n", [
             "Halo {$catalog['store_name']}, saya ingin memesan:",
             "- Produk: {$product['name']} ({$product['brand']})",
-            "- Varian/Spesifikasi: {$firstVariant['label']}",
-            "- Harga Promo: Rp " . number_format((int) $firstVariant['promo_price'], 0, ',', '.') . " / unit",
-            "- Jumlah: 1 unit",
-            "- Total Estimasi: Rp " . number_format((int) $firstVariant['promo_price'], 0, ',', '.'),
+            "- Varian/Spesifikasi: {$selectedVariant['label']}",
+            "- Harga Promo: Rp " . number_format((int) $selectedVariant['promo_price'], 0, ',', '.') . " / unit",
+            "- Jumlah: {$selectedQty} unit",
+            "- Total Estimasi: Rp " . number_format($initialTotal, 0, ',', '.'),
             "- Tautan Produk: {$currentUrl}",
             "",
             "Apakah stok promo ini masih tersedia?",
@@ -147,6 +152,10 @@
                 outline-offset: 2px;
             }
         }
+        @media (prefers-reduced-motion: reduce) {
+            html, body { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 
@@ -165,7 +174,7 @@
                     <img src="{{ $catalog['logo'] }}" alt="Logo {{ $catalog['store_name'] }}" width="40" height="40"
                         class="h-10 w-10 shrink-0 object-contain border-2 border-canvas-border shadow-[2px_2px_0px_#111111] bg-surface-container-lowest p-0.5" />
                 @else
-                    <span class="inline-flex items-center justify-center bg-primary text-on-primary font-headline-sm text-body-sm font-bold border-2 border-canvas-border shadow-[2px_2px_0px_#111111] px-2.5 py-1.5 shrink-0">JC</span>
+                    <span class="inline-flex items-center justify-center leading-none bg-primary text-on-primary font-headline-sm text-body-sm font-bold border-2 border-canvas-border shadow-[2px_2px_0px_#111111] px-2.5 py-2 shrink-0">JC</span>
                 @endif
                 <div class="flex flex-col min-w-0">
                     <a class="font-headline-md text-[18px] sm:text-headline-md tracking-tight font-bold text-slate-charcoal hover:text-primary transition-colors uppercase truncate"
@@ -188,11 +197,39 @@
             </nav>
 
             <div class="flex items-center gap-2 shrink-0">
-                <a href="/#katalog"
-                    class="lg:hidden inline-flex items-center justify-center gap-1 min-h-[44px] px-3 bg-surface-container-lowest text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-headline-sm text-body-sm font-bold uppercase hover:bg-wood-ochre-light">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-                    <span>Katalog</span>
-                </a>
+                @if(!empty($catalog['instagram_url']))
+                    <a href="{{ $catalog['instagram_url'] }}" target="_blank" rel="noopener noreferrer" title="Instagram"
+                        aria-label="Instagram {{ $catalog['store_name'] }}"
+                        class="w-11 h-11 hidden lg:flex items-center justify-center bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] hover:bg-white hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all">
+                        <svg aria-hidden="true" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.161-2.759 6.161-6.163c0-3.403-2.758-6.162-6.161-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                        </svg>
+                    </a>
+                @endif
+                @if(!empty($catalog['tiktok_url']))
+                    <a href="{{ $catalog['tiktok_url'] }}" target="_blank" rel="noopener noreferrer" title="TikTok"
+                        aria-label="TikTok {{ $catalog['store_name'] }}"
+                        class="w-11 h-11 hidden lg:flex items-center justify-center bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] hover:bg-white hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all">
+                        <svg aria-hidden="true" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.298-.002.595.042.88.13V9.4a6.33 6.33 0 0 0-1-.08A6.34 6.34 0 0 0 3 15.66a6.34 6.34 0 0 0 10.82 4.49 6.27 6.27 0 0 0 1.94-4.52V8.9a8.18 8.18 0 0 0 4.77 1.52V6.97a4.85 4.85 0 0 1-.94-.28z" />
+                        </svg>
+                    </a>
+                @endif
+                @if(!empty($catalog['facebook_url']))
+                    <a href="{{ $catalog['facebook_url'] }}" target="_blank" rel="noopener noreferrer" title="Facebook"
+                        aria-label="Facebook {{ $catalog['store_name'] }}"
+                        class="w-11 h-11 hidden lg:flex items-center justify-center bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] hover:bg-white hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all">
+                        <svg aria-hidden="true" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                        </svg>
+                    </a>
+                @endif
+                <button type="button" id="detail-mobile-menu-btn" aria-expanded="false" aria-controls="detail-mobile-drawer"
+                    aria-label="Buka menu navigasi"
+                    class="lg:hidden inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-3 bg-surface-container-lowest text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-headline-sm text-body-sm font-bold uppercase hover:bg-wood-ochre-light">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+                    <span>Menu</span>
+                </button>
                 <a class="inline-flex items-center justify-center min-h-[44px] px-3 sm:px-4 py-2 bg-whatsapp-green hover:bg-whatsapp-green-dark text-slate-charcoal font-headline-sm text-body-sm font-bold uppercase border-[2.5px] border-canvas-border shadow-[3px_3px_0px_#111111] hover:translate-x-[-1px] hover:translate-y-[-1px] transition-all tracking-wider"
                     href="https://wa.me/{{ $catalog['whatsapp_number'] }}?text={{ urlencode($consultUpgradeText) }}"
                     rel="noopener noreferrer" target="_blank">
@@ -200,19 +237,63 @@
                 </a>
             </div>
         </div>
+
+        <!-- Mobile Navigation Drawer -->
+        <div id="detail-mobile-drawer"
+            class="hidden lg:hidden bg-canvas-cream border-t-2 border-canvas-border px-margin-mobile py-4" role="region"
+            aria-label="Menu navigasi mobile">
+            <nav class="flex flex-col gap-2" aria-label="Tautan cepat mobile">
+                <a class="detail-mobile-link min-h-[44px] px-3 py-2 bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-headline-sm text-body-sm font-bold uppercase flex items-center justify-between"
+                    href="/#katalog">
+                    <span>Kembali ke Katalog</span>
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+                </a>
+                <a class="detail-mobile-link min-h-[44px] px-3 py-2 bg-surface-container-lowest text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-headline-sm text-body-sm font-bold uppercase flex items-center justify-between"
+                    href="/#promo">
+                    <span>Promo Flash Deal</span>
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </a>
+                <a class="detail-mobile-link min-h-[44px] px-3 py-2 bg-surface-container-lowest text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-headline-sm text-body-sm font-bold uppercase flex items-center justify-between"
+                    href="/#tentang-kami">
+                    <span>Keunggulan Toko</span>
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </a>
+                <a class="detail-mobile-link min-h-[44px] px-3 py-2 bg-surface-container-lowest text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-headline-sm text-body-sm font-bold uppercase flex items-center justify-between"
+                    href="/#kontak">
+                    <span>Lokasi Workshop &amp; FAQ</span>
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </a>
+            </nav>
+            @if ($hasSocialLinks)
+                <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-canvas-border">
+                    @if(!empty($catalog['instagram_url']))
+                        <a href="{{ $catalog['instagram_url'] }}" target="_blank" rel="noopener noreferrer"
+                            class="min-h-[44px] px-3 py-2 bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border font-label-code text-label-code font-bold uppercase inline-flex items-center">Instagram</a>
+                    @endif
+                    @if(!empty($catalog['tiktok_url']))
+                        <a href="{{ $catalog['tiktok_url'] }}" target="_blank" rel="noopener noreferrer"
+                            class="min-h-[44px] px-3 py-2 bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border font-label-code text-label-code font-bold uppercase inline-flex items-center">TikTok</a>
+                    @endif
+                    @if(!empty($catalog['facebook_url']))
+                        <a href="{{ $catalog['facebook_url'] }}" target="_blank" rel="noopener noreferrer"
+                            class="min-h-[44px] px-3 py-2 bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border font-label-code text-label-code font-bold uppercase inline-flex items-center">Facebook</a>
+                    @endif
+                </div>
+            @endif
+        </div>
     </header>
 
     <main id="detail-utama" class="w-full pt-[76px] lg:pt-24 pb-16 bg-surface min-h-[calc(100vh-80px)]">
         <div class="max-w-[1320px] mx-auto px-margin-mobile lg:px-margin w-full">
 
             <!-- BREADCRUMB NAVIGATION -->
-            <nav aria-label="Breadcrumb" class="py-4 flex flex-wrap items-center justify-between gap-2 border-b-[2px] border-canvas-border mb-6 lg:mb-8">
+            <nav aria-label="Breadcrumb" class="py-3 flex flex-wrap items-center justify-between gap-2 border-b-[2px] border-canvas-border mb-6 lg:mb-8">
                 <ol class="flex flex-wrap items-center gap-1.5 font-label-code text-label-code uppercase font-bold text-on-surface-variant m-0 p-0 list-none">
-                    <li><a href="/" class="hover:text-primary hover:underline py-1">Beranda</a></li>
+                    <li><a href="/" class="min-h-[44px] inline-flex items-center hover:text-primary hover:underline px-1">Beranda</a></li>
                     <li aria-hidden="true">/</li>
-                    <li><a href="/#katalog" class="hover:text-primary hover:underline py-1">{{ $product['category'] }}</a></li>
+                    <li><a href="/#katalog" class="min-h-[44px] inline-flex items-center hover:text-primary hover:underline px-1">{{ $product['category'] }}</a></li>
                     <li aria-hidden="true">/</li>
-                    <li class="text-slate-charcoal truncate max-w-[220px] sm:max-w-md" aria-current="page">{{ $product['name'] }}</li>
+                    <li class="text-slate-charcoal truncate max-w-[200px] sm:max-w-md py-2" aria-current="page">{{ $product['name'] }}</li>
                 </ol>
                 <button type="button" id="copy-product-url-btn"
                     class="min-h-[44px] px-3 py-1.5 bg-canvas-cream hover:bg-wood-ochre-light text-slate-charcoal border-2 border-canvas-border shadow-[2px_2px_0px_#111111] font-label-code text-label-code font-bold uppercase inline-flex items-center gap-1.5 transition-colors">
@@ -306,7 +387,7 @@
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-canvas-border font-label-code text-label-code text-on-surface-variant">
                             <span>Jam Layanan: {{ $catalog['hours'] }}</span>
-                            <a href="{{ $mapLink }}" target="_blank" rel="noopener noreferrer" class="font-bold text-primary hover:underline uppercase py-1">Buka Google Maps</a>
+                            <a href="{{ $mapLink }}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center font-bold text-primary hover:underline uppercase px-1">Buka Google Maps</a>
                         </div>
                     </div>
                 </div>
@@ -363,7 +444,7 @@
                                 $vSave = max(0, $vOrig - $vPromo);
                             @endphp
                             <label for="detail-variant-{{ $vIdx }}"
-                                class="variant-option-card min-h-[56px] p-3.5 border-[2px] border-canvas-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all {{ $vIdx === 0 ? 'bg-wood-ochre-light shadow-[3px_3px_0px_#111111]' : 'bg-surface-container-low hover:bg-canvas-cream' }}">
+                                class="variant-option-card min-h-[56px] p-3.5 border-[2px] border-canvas-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all {{ $vIdx === $selectedVIdx ? 'bg-wood-ochre-light shadow-[3px_3px_0px_#111111]' : 'bg-surface-container-low hover:bg-canvas-cream' }}">
                                 <span class="flex items-center gap-2.5 min-w-0">
                                     <input type="radio"
                                         id="detail-variant-{{ $vIdx }}"
@@ -373,12 +454,12 @@
                                         data-price="{{ $vPromo }}"
                                         data-original="{{ $vOrig }}"
                                         class="detail-variant-radio w-4 h-4 accent-[#825514] shrink-0"
-                                        {{ $vIdx === 0 ? 'checked' : '' }} />
+                                        {{ $vIdx === $selectedVIdx ? 'checked' : '' }} />
                                     <span class="font-body-md text-body-md font-bold text-slate-charcoal">{{ $variant['label'] }}</span>
                                 </span>
                                 <span class="flex items-center gap-2 sm:shrink-0 pl-6 sm:pl-0">
                                     @if ($vSave > 0)
-                                        <span class="font-label-code text-label-code text-strike-muted line-through">
+                                        <span class="font-label-code text-label-code text-[#3B332B] line-through">
                                             Rp {{ number_format($vOrig, 0, ',', '.') }}
                                         </span>
                                     @endif
@@ -394,7 +475,7 @@
                     <div class="p-4 bg-canvas-cream border-[2.5px] border-canvas-border shadow-[3px_3px_0px_#111111] flex flex-col gap-1.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span id="detail-selected-label" class="font-label-code text-label-code font-bold uppercase text-on-surface-variant">
-                                Varian: {{ $firstVariant['label'] }}
+                                Varian: {{ $selectedVariant['label'] }}
                             </span>
                             <span id="detail-save-badge"
                                 class="px-2 py-0.5 bg-wood-ochre-light text-slate-charcoal border border-canvas-border font-label-spec text-label-spec font-bold uppercase {{ $initialSave > 0 ? '' : 'hidden' }}">
@@ -403,15 +484,17 @@
                         </div>
                         <div id="detail-original-price"
                             class="font-label-code text-label-code text-strike-muted line-through font-semibold {{ $initialSave > 0 ? '' : 'hidden' }}">
-                            @if ($initialSave > 0) Harga Normal: Rp {{ number_format($firstVariant['original_price'], 0, ',', '.') }} @endif
+                            @if ($initialSave > 0) Harga Normal: Rp {{ number_format($selectedVariant['original_price'], 0, ',', '.') }} @endif
                         </div>
                         <div class="flex items-baseline justify-between gap-2 flex-wrap">
                             <span id="detail-promo-price" class="font-price-hero text-price-hero font-bold text-primary">
-                                Rp {{ number_format($firstVariant['promo_price'], 0, ',', '.') }}
+                                Rp {{ number_format($selectedVariant['promo_price'], 0, ',', '.') }}
                             </span>
                             <span class="font-label-code text-label-code font-bold uppercase text-on-surface-variant">per unit</span>
                         </div>
-                        <div id="detail-total-estimate" class="pt-1.5 border-t border-canvas-border font-headline-sm text-body-md font-bold uppercase text-slate-charcoal hidden"></div>
+                        <div id="detail-total-estimate" class="pt-1.5 border-t border-canvas-border font-headline-sm text-body-md font-bold uppercase text-slate-charcoal {{ $selectedQty > 1 ? '' : 'hidden' }}">
+                            @if ($selectedQty > 1) Total Estimasi ({{ $selectedQty }} unit): Rp {{ number_format($initialTotal, 0, ',', '.') }} @endif
+                        </div>
                     </div>
 
                     <!-- QUANTITY STEPPER & PRIMARY WHATSAPP CTA -->
@@ -431,7 +514,7 @@
                                         -
                                     </button>
                                     <label for="detail-qty-input" class="sr-only">Jumlah unit pesanan</label>
-                                    <input id="detail-qty-input" type="number" min="1" max="50" value="1"
+                                    <input id="detail-qty-input" type="number" min="1" max="50" value="{{ $selectedQty }}"
                                         class="min-h-[48px] w-16 text-center bg-surface-container-lowest font-label-code text-body-md font-bold text-slate-charcoal focus:outline-none" />
                                     <button type="button" id="qty-inc-btn" aria-label="Tambah jumlah unit"
                                         class="min-h-[48px] min-w-[44px] px-3 font-headline-sm text-body-lg font-bold text-slate-charcoal hover:bg-wood-ochre-light border-l-2 border-canvas-border">
@@ -548,16 +631,44 @@
         </div>
     @endif
 
+    <!-- STICKY MOBILE BOTTOM ORDER BAR -->
+    <div id="mobile-sticky-order-bar"
+        class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas-cream border-t-[3px] border-canvas-border shadow-[0_-4px_0px_#111111] px-margin-mobile py-2.5">
+        <div class="max-w-[1320px] mx-auto flex items-center justify-between gap-3">
+            <div class="min-w-0 flex flex-col">
+                <span id="sticky-variant-label" class="font-label-spec text-label-spec font-bold uppercase text-on-surface-variant truncate">
+                    {{ $selectedVariant['label'] }}
+                </span>
+                <span id="sticky-promo-price" class="font-price-catalog text-price-catalog font-bold text-primary leading-tight">
+                    Rp {{ number_format($selectedQty > 1 ? $initialTotal : (int) $selectedVariant['promo_price'], 0, ',', '.') }}
+                </span>
+            </div>
+            <a id="sticky-wa-btn"
+                href="https://wa.me/{{ $catalog['whatsapp_number'] }}?text={{ urlencode($initialOrderText) }}"
+                target="_blank" rel="noopener noreferrer"
+                class="shrink-0 min-h-[44px] px-4 py-2 {{ $isSoldOut ? 'bg-surface-container-high hover:bg-surface-container-highest' : 'bg-whatsapp-green hover:bg-whatsapp-green-dark' }} text-slate-charcoal font-headline-sm text-body-sm font-bold uppercase border-2 border-canvas-border shadow-[2px_2px_0px_#111111] inline-flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $isSoldOut ? 'history_toggle_off' : 'chat' }}</span>
+                <span>{{ $isSoldOut ? 'Tanya Restock' : 'Pesan WA' }}</span>
+            </a>
+        </div>
+    </div>
+
     <!-- FOOTER -->
-    <footer class="w-full bg-canvas-cream border-t-[3px] border-canvas-border">
+    <footer class="w-full bg-canvas-cream border-t-[3px] border-canvas-border pb-24 lg:pb-0">
         <div class="max-w-[1320px] mx-auto px-margin-mobile lg:px-margin py-8 flex flex-col sm:flex-row items-center justify-between gap-4 font-label-code text-label-code text-on-surface-variant">
             <p class="mb-0">© {{ date('Y') }} {{ strtoupper($catalog['store_name']) }}. {{ $catalog['address'] }}</p>
-            <div class="flex items-center gap-4">
-                <a href="/" class="font-bold uppercase text-slate-charcoal hover:text-primary py-1">Beranda Katalog</a>
-                @if ($hasSocialLinks && !empty($catalog['instagram_url']))
-                    <a href="{{ $catalog['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="font-bold uppercase text-slate-charcoal hover:text-primary py-1">Instagram</a>
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <a href="/" class="min-h-[44px] inline-flex items-center font-bold uppercase text-slate-charcoal hover:text-primary px-1">Beranda Katalog</a>
+                @if (!empty($catalog['instagram_url']))
+                    <a href="{{ $catalog['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center font-bold uppercase text-slate-charcoal hover:text-primary px-1">Instagram</a>
                 @endif
-                <a href="/admin" class="font-bold uppercase text-primary hover:underline py-1">Panel Admin</a>
+                @if (!empty($catalog['tiktok_url']))
+                    <a href="{{ $catalog['tiktok_url'] }}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center font-bold uppercase text-slate-charcoal hover:text-primary px-1">TikTok</a>
+                @endif
+                @if (!empty($catalog['facebook_url']))
+                    <a href="{{ $catalog['facebook_url'] }}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center font-bold uppercase text-slate-charcoal hover:text-primary px-1">Facebook</a>
+                @endif
+                <a href="/admin" class="min-h-[44px] inline-flex items-center font-bold uppercase text-primary hover:underline px-1">Panel Admin</a>
             </div>
         </div>
     </footer>
@@ -570,11 +681,27 @@
             const PRODUCT_BRAND = @json($product['brand']);
             const IS_SOLD_OUT = @json($isSoldOut);
             const IMAGES = @json($images);
-            const PAGE_URL = window.location.href;
+            const PAGE_URL = window.location.origin + window.location.pathname;
 
             function formatRupiah(num) {
                 return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
             }
+
+            // Mobile Navigation Drawer
+            const mobileMenuBtn = document.getElementById('detail-mobile-menu-btn');
+            const mobileDrawer = document.getElementById('detail-mobile-drawer');
+            function setDetailMobileMenu(open) {
+                if (!mobileMenuBtn || !mobileDrawer) return;
+                mobileDrawer.classList.toggle('hidden', !open);
+                mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+            mobileMenuBtn?.addEventListener('click', () => {
+                const isOpen = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+                setDetailMobileMenu(!isOpen);
+            });
+            document.querySelectorAll('.detail-mobile-link').forEach((link) => {
+                link.addEventListener('click', () => setDetailMobileMenu(false));
+            });
 
             // Copy Product URL button
             const copyBtn = document.getElementById('copy-product-url-btn');
@@ -672,6 +799,10 @@
             document.getElementById('detail-lightbox-next')?.addEventListener('click', () => setGallerySlide(activeImgIdx + 1));
 
             document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape' && mobileDrawer && !mobileDrawer.classList.contains('hidden')) {
+                    setDetailMobileMenu(false);
+                    mobileMenuBtn?.focus();
+                }
                 const isOpen = lightbox && !lightbox.classList.contains('hidden');
                 if (!isOpen) return;
                 if (ev.key === 'Escape') closeLightbox();
@@ -689,6 +820,9 @@
             const promoPriceEl = document.getElementById('detail-promo-price');
             const totalEstEl = document.getElementById('detail-total-estimate');
             const waBtn = document.getElementById('detail-wa-btn');
+            const stickyLabelEl = document.getElementById('sticky-variant-label');
+            const stickyPriceEl = document.getElementById('sticky-promo-price');
+            const stickyWaBtn = document.getElementById('sticky-wa-btn');
 
             function syncDetailPricing() {
                 const checked = radios.find((r) => r.checked) || radios[0];
@@ -731,30 +865,36 @@
                         totalEstEl.classList.add('hidden');
                     }
                 }
-
-                if (waBtn) {
-                    const text = IS_SOLD_OUT
-                        ? [
-                            `Halo ${STORE_NAME}, saya ingin menanyakan ketersediaan / restock produk ini:`,
-                            `- Produk: ${PRODUCT_NAME} (${PRODUCT_BRAND})`,
-                            `- Varian/Spesifikasi: ${label}`,
-                            `- Tautan Produk: ${PAGE_URL}`,
-                            ``,
-                            `Kapan perkiraan unit ini ready kembali?`,
-                        ].join('\n')
-                        : [
-                            `Halo ${STORE_NAME}, saya ingin memesan:`,
-                            `- Produk: ${PRODUCT_NAME} (${PRODUCT_BRAND})`,
-                            `- Varian/Spesifikasi: ${label}`,
-                            `- Harga Promo: ${formatRupiah(promo)} / unit`,
-                            `- Jumlah: ${qty} unit`,
-                            `- Total Estimasi: ${formatRupiah(total)}`,
-                            `- Tautan Produk: ${PAGE_URL}`,
-                            ``,
-                            `Apakah stok promo ini masih tersedia?`,
-                        ].join('\n');
-                    waBtn.setAttribute('href', `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(text)}`);
+                if (stickyLabelEl) {
+                    stickyLabelEl.textContent = qty > 1 ? `${label} (${qty} unit)` : label;
                 }
+                if (stickyPriceEl) {
+                    stickyPriceEl.textContent = formatRupiah(qty > 1 ? total : promo);
+                }
+
+                const text = IS_SOLD_OUT
+                    ? [
+                        `Halo ${STORE_NAME}, saya ingin menanyakan ketersediaan / restock produk ini:`,
+                        `- Produk: ${PRODUCT_NAME} (${PRODUCT_BRAND})`,
+                        `- Varian/Spesifikasi: ${label}`,
+                        `- Tautan Produk: ${PAGE_URL}`,
+                        ``,
+                        `Kapan perkiraan unit ini ready kembali?`,
+                    ].join('\n')
+                    : [
+                        `Halo ${STORE_NAME}, saya ingin memesan:`,
+                        `- Produk: ${PRODUCT_NAME} (${PRODUCT_BRAND})`,
+                        `- Varian/Spesifikasi: ${label}`,
+                        `- Harga Promo: ${formatRupiah(promo)} / unit`,
+                        `- Jumlah: ${qty} unit`,
+                        `- Total Estimasi: ${formatRupiah(total)}`,
+                        `- Tautan Produk: ${PAGE_URL}`,
+                        ``,
+                        `Apakah stok promo ini masih tersedia?`,
+                    ].join('\n');
+                const waHref = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(text)}`;
+                if (waBtn) waBtn.setAttribute('href', waHref);
+                if (stickyWaBtn) stickyWaBtn.setAttribute('href', waHref);
             }
 
             radios.forEach((r) => r.addEventListener('change', syncDetailPricing));
