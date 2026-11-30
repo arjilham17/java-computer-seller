@@ -658,6 +658,8 @@ class LandingPageTest extends TestCase
         $response->assertSee('id="mobile-menu-btn"', false);
         $response->assertSee('id="mobile-nav-drawer"', false);
         $response->assertSee('brutal-marquee', false);
+        $response->assertSee('animation: marquee 28s linear infinite;', false);
+        $response->assertDontSee('animation: none !important;', false);
         $response->assertDontSee('id="marquee-toggle"', false);
         $response->assertSee('id="catalog-sort"', false);
         $response->assertSee('id="catalog-ready-only"', false);

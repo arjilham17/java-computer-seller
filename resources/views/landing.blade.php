@@ -295,24 +295,6 @@
             will-change: transform;
             animation: marquee 28s linear infinite;
         }
-
-        .brutal-marquee:hover,
-        .brutal-marquee:focus-within {
-            animation-play-state: paused;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            html, body {
-                scroll-behavior: auto;
-            }
-            .brutal-marquee {
-                animation: none !important;
-                transform: none !important;
-            }
-            *, *::before, *::after {
-                transition-duration: 0.01ms !important;
-            }
-        }
     </style>
 </head>
 
