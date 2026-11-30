@@ -36,7 +36,7 @@
                             </div>
 
                             <div id="vf-duration-warn" class="alert alert-warning rounded-0 border border-dark py-1 px-2 small text-start mt-2 mb-0 d-none" role="status">
-                                Durasi video cukup panjang (&gt; 90 detik). Render berjalan real-time 1x durasi video; biarkan tab browser tetap terbuka hingga selesai.
+                                Durasi video cukup panjang (&gt; 90 detik). Render tetap berjalan di background worker saat Anda membuka tab/aplikasi lain, namun jangan tutup tab browser ini hingga selesai 100%.
                             </div>
 
                             <!-- Progress Render -->
@@ -49,7 +49,7 @@
                                     <div id="vf-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated fw-bold text-dark" role="progressbar" style="width: 0%; background-color: #E5AC67;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
                                 </div>
                                 <div id="vf-progress-detail" class="small text-secondary mt-1">
-                                    Mohon jangan tutup atau pindah tab sampai proses selesai.
+                                    Jangan tutup tab ini sampai proses render selesai 100%.
                                 </div>
                             </div>
 
@@ -146,7 +146,57 @@
                         </div>
 
                         <div class="brutal-card p-3 mb-3 bg-white">
-                            <h3 class="h6 fw-bold mb-2">3. Teks Bingkai &amp; Audio (Opsional)</h3>
+                            <h3 class="h6 fw-bold mb-2">3. Pengaturan Thumbnail / Gambar Awal</h3>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label for="vf-thumb-mode" class="form-label small fw-semibold">Sumber Gambar Awal:</label>
+                                    <select id="vf-thumb-mode" class="form-select form-select-sm">
+                                        <option value="none" selected>Otomatis (Awal Video 0.0 dtk)</option>
+                                        <option value="video_time">Pilih Detik dari Video</option>
+                                        <option value="custom_image">Upload Gambar Cover Sendiri</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="vf-thumb-duration" class="form-label small fw-semibold">Durasi Tampil di Awal:</label>
+                                    <select id="vf-thumb-duration" class="form-select form-select-sm" disabled>
+                                        <option value="0" selected>Cover Instan (Frame Pertama Saja)</option>
+                                        <option value="0.5">Tahan 0.5 Detik di Awal</option>
+                                        <option value="1">Tahan 1.0 Detik di Awal</option>
+                                        <option value="1.5">Tahan 1.5 Detik di Awal</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="vf-thumb-time-wrap" class="mt-2 d-none">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                    <label for="vf-thumb-time-range" class="form-label small fw-semibold mb-0">
+                                        Pilih Detik Video: <span id="vf-thumb-time-label" class="font-monospace fw-bold">0.0 dtk</span>
+                                    </label>
+                                    <button type="button" id="vf-thumb-use-current" class="btn btn-light btn-sm py-0 px-2" style="font-size: 0.72rem;" disabled>
+                                        Ambil Posisi Pratinjau
+                                    </button>
+                                </div>
+                                <input type="range" id="vf-thumb-time-range" class="form-range" min="0" max="10" step="0.1" value="0" disabled>
+                            </div>
+
+                            <div id="vf-thumb-image-wrap" class="mt-2 d-none">
+                                <label for="vf-thumb-image-input" class="form-label small fw-semibold">Upload Gambar Cover (JPG, PNG, WEBP - 100% di Browser):</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="file" id="vf-thumb-image-input" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                                    <button type="button" id="vf-clear-thumb-image" class="btn btn-light btn-sm">Hapus Cover</button>
+                                </div>
+                            </div>
+
+                            <div id="vf-thumb-actions" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 d-none">
+                                <p class="form-text small m-0">Gambar awal otomatis menjadi cover saat video diunggah ke WA, IG, atau TikTok.</p>
+                                <button type="button" id="vf-download-thumb-btn" class="btn btn-warning btn-sm py-1 px-2" style="font-size: 0.72rem;">
+                                    Unduh Cover (.PNG)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="brutal-card p-3 mb-3 bg-white">
+                            <h3 class="h6 fw-bold mb-2">4. Teks Bingkai &amp; Audio (Opsional)</h3>
                             <div class="mb-2">
                                 <label for="vf-product-preset" class="form-label small fw-semibold">Isi Teks Otomatis dari Produk Katalog (Opsional):</label>
                                 <select id="vf-product-preset" class="form-select form-select-sm">

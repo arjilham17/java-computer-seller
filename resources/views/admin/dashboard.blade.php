@@ -2450,6 +2450,7 @@ document.querySelectorAll('.icon-pick-btn').forEach((btn) => {
     });
 });
 </script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
 <script src="/js/admin-video-framer.js"></script>
 </body>
 </html>

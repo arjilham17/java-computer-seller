@@ -739,10 +739,21 @@ class LandingPageTest extends TestCase
         $admin->assertSee('id="vf-style-select"', false);
         $admin->assertSee('id="vf-theme-select"', false);
         $admin->assertSee('id="vf-aspect-select"', false);
+        $admin->assertSee('id="vf-thumb-mode"', false);
+        $admin->assertSee('id="vf-thumb-duration"', false);
+        $admin->assertSee('id="vf-thumb-time-range"', false);
+        $admin->assertSee('id="vf-thumb-image-input"', false);
+        $admin->assertSee('id="vf-download-thumb-btn"', false);
         $admin->assertSee('id="vf-render-btn"', false);
         $admin->assertSee('window.ADMIN_VIDEO_FRAMER_CONFIG', false);
+        $admin->assertSee('mp4-muxer@5.2.2/build/mp4-muxer.js', false);
         $admin->assertSee('/js/admin-video-framer.js', false);
         $this->assertFileExists(public_path('js/admin-video-framer.js'));
+        $vfJs = file_get_contents(public_path('js/admin-video-framer.js'));
+        $this->assertStringContainsString('Mp4Muxer', (string) $vfJs);
+        $this->assertStringContainsString('fastStart', (string) $vfJs);
+        $this->assertStringContainsString('VideoEncoder', (string) $vfJs);
+        $this->assertStringContainsString('resolveThumbnailSource', (string) $vfJs);
 
         // Verify zero server-side video upload endpoints exist
         $routes = collect(\Illuminate\Support\Facades\Route::getRoutes())->map(fn ($r) => $r->uri())->all();
